@@ -1,0 +1,397 @@
+CREATE DATABASE NHS_CASESTUDY;
+GO
+USE NHS_CASESTUDY;
+GO
+
+-- To view my data and ensure it is correct, I will run the following SELECT statements for each of my tables:
+SELECT * FROM dbo.Attendances_24_25;
+SELECT * FROM dbo.AttendancesByDepartment_24_25;
+SELECT * FROM dbo.AttendanceTime_24_25;
+SELECT * FROM dbo.AttendanceTime12plus_24_25;
+SELECT * FROM dbo.IndividualBranch_24_25;
+SELECT * FROM dbo.IndividualBranchAddress_24_25;
+SELECT * FROM dbo.Less4AverageWaitMonth_24_25;
+SELECT * FROM dbo.More4AverageWaitMonth_24_25;
+SELECT * FROM dbo.Population_24_25;
+
+-- I notice that the dbo.AttendanceTime12plus_24_25 does not have a Period column, but instead has a column named column1. I will update the column name to be more descriptive, such as 'Period', to maintain consistency with the other tables.
+EXEC sp_rename 'dbo.AttendanceTime12plus_24_25.column1', 'Period', 'COLUMN';
+
+-- Additionally, I notice that the column names on dbo.Less4AverageWaitMonth_24_25 and dbo.More4AverageWaitMonth_24_25 have not pulled through correctly and are named column1, column2, and column3. I will update these column names to be more descriptive.
+DELETE FROM dbo.Less4AverageWaitMonth_24_25 where column2='Under 4 hours attendances per day';
+EXEC sp_rename 'dbo.Less4AverageWaitMonth_24_25.column1', 'Month', 'COLUMN';
+EXEC sp_rename 'dbo.Less4AverageWaitMonth_24_25.column2', 'Under_4_hours_attendances_per_day', 'COLUMN';
+EXEC sp_rename 'dbo.Less4AverageWaitMonth_24_25.column3', 'Under_4_hours_per_day_12_month_rolling_average', 'COLUMN';
+
+DELETE FROM dbo.More4AverageWaitMonth_24_25 where column2='Over 4 hours attendances per day';
+EXEC sp_rename 'dbo.More4AverageWaitMonth_24_25.column1', 'Month', 'COLUMN';
+EXEC sp_rename 'dbo.More4AverageWaitMonth_24_25.column2', 'Over_4_hours_attendances_per_day', 'COLUMN';
+EXEC sp_rename 'dbo.More4AverageWaitMonth_24_25.column3', 'Over_4_hours_per_day_12_month_rolling_average', 'COLUMN';
+
+-- Both Less4AverageWaitMonth_24_25 and More4AverageWaitMonth_24_25 tables have NULL values in the Month column. I will remove these NULL values to ensure that my data is clean and accurate.
+DELETE FROM dbo.Less4AverageWaitMonth_24_25 where Under_4_hours_per_day_12_month_rolling_average IS NULL;
+DELETE FROM dbo.More4AverageWaitMonth_24_25 where Over_4_hours_per_day_12_month_rolling_average IS NULL;
+
+-- I also notice that the column names on dbo.Population_24_25 have not pulled through correctly and are named column1, column2, column3, etc. I will update these column names to mirror Period on our other tables.
+Delete FROM dbo.Population_24_25 where column1='Period';
+EXEC sp_rename 'dbo.Population_24_25.column1', 'Period', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column2', '_2011_12', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column3', '_2012_13', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column4', '_2013_14', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column5', '_2014_15', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column6', '_2015_16', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column7', '_2016_17', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column8', '_2017_18', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column9', '_2018_19', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column10', '_2019_20', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column11', '_2020_21', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column12', '_2021_22', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column13', '_2022_23', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column14', '_2023_24', 'COLUMN';
+EXEC sp_rename 'dbo.Population_24_25.column15', '_2024_25', 'COLUMN';
+
+-- To enable the next phase of my analysis I will have to replace some of the long text in my tables with column names that SQL will recognise.
+UPDATE dbo.AttendancesByDepartment_24_25
+SET Period = REPLACE (
+                REPLACE(Period,
+        'Major A&E Departments',
+        'Type_1_Attendances'),
+        'Minor injuries and Walk In Centres',
+        'Type_3_Attendances'
+         )
+    WHERE Period LIKE '%Major A&E Departments%'
+    OR Period LIKE '%Minor injuries and Walk In Centres%';
+
+UPDATE dbo.AttendanceTime12plus_24_25
+SET Period = REPLACE (
+        Period,
+        'Over 12 hours wait',
+        'Over_12_hours_wait'
+        )
+    WHERE Period LIKE '%Over 12 hours wait%';
+
+UPDATE dbo.AttendanceTime_24_25
+SET Period = REPLACE (
+                REPLACE(
+                 REPLACE(Period, 
+                 'Attendances 4 hours or less', 'Attendances_4_hours_or_less'),
+                 'Attendances over 4 hours', 'Attendances_over_4_hours'),
+                 'Total attendances', 'Total_attendances'
+                 )
+WHERE Period LIKE '%Attendances 4 hours or less%'
+    OR Period LIKE '%Attendances over 4 hours%'
+    OR Period LIKE '%Total attendances%';
+
+-- Finally, I will run the SELECT statements again to ensure that all of my data is correct and that the column names have been updated appropriately.
+SELECT * FROM dbo.Attendances_24_25;
+SELECT * FROM dbo.AttendanceTime_24_25;
+SELECT * FROM dbo.AttendanceTime12plus_24_25;
+SELECT * FROM dbo.IndividualBranch_24_25;
+SELECT * FROM dbo.Less4AverageWaitMonth_24_25;
+SELECT * FROM dbo.More4AverageWaitMonth_24_25;
+SELECT * FROM dbo.Population_24_25;
+
+-- Now that I am happy my data is accurate and consistent , I will combine the data from the dbo.Attendances_24_25, dbo.AttendanceTime_24_25, dbo.AttendanceTime12plus_24_25 and Population_24_25 tables into a new table called dbo.CombinedData_24_25.		
+
+-- First I want to transpose my data. This will make it far more readable and easier to analyse when it comes to later phases of this case study.
+
+-- For dbo.Attendances_24_25
+SELECT
+    Period,
+    Attendances 
+INTO dbo.UnpivotedAttendances
+FROM (
+    SELECT
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    FROM dbo.Attendances_24_25
+) AS SourceTable
+UNPIVOT (
+    Attendances FOR Period IN (
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    )
+) AS UnpivotedAttendances;
+
+-- For dbo.AttendancesByDepartment_24_25;
+SELECT 
+    Period,
+    Type_1_Attendances,
+    Type_3_Attendances
+INTO dbo.UnpivotedAttendancesByDepartment
+FROM (
+    SELECT 
+        [Period] AS MetricName,
+        CAST([_2011_12] AS FLOAT) AS [_2011_12], 
+        CAST([_2012_13] AS FLOAT) AS [_2012_13], 
+        CAST([_2013_14] AS FLOAT) AS [_2013_14], 
+        CAST([_2014_15] AS FLOAT) AS [_2014_15], 
+        CAST([_2015_16] AS FLOAT) AS [_2015_16], 
+        CAST([_2016_17] AS FLOAT) AS [_2016_17], 
+        CAST([_2017_18] AS FLOAT) AS [_2017_18], 
+        CAST([_2018_19] AS FLOAT) AS [_2018_19], 
+        CAST([_2019_20] AS FLOAT) AS [_2019_20], 
+        CAST([_2020_21] AS FLOAT) AS [_2020_21], 
+        CAST([_2021_22] AS FLOAT) AS [_2021_22], 
+        CAST([_2022_23] AS FLOAT) AS [_2022_23], 
+        CAST([_2023_24] AS FLOAT) AS [_2023_24], 
+        CAST([_2024_25] AS FLOAT) AS [_2024_25]
+    FROM AttendancesByDepartment_24_25
+) AS SourceTable
+UNPIVOT (
+    AttendanceValue FOR Period IN (
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    )
+) AS UnpivotedTable
+PIVOT (
+    SUM(AttendanceValue)
+    FOR MetricName IN (
+        [Type_1_Attendances], 
+        [Type_3_Attendances]
+    )
+) AS UnpovitedAttendancesByDepartment;
+
+-- For dbo.AttendanceTime_24_25. Much harder due to it being more rows originally.
+SELECT 
+    Period,
+    Attendances_4_hours_or_less,
+    Attendances_over_4_hours,
+    Total_attendances
+INTO dbo.UnpovitedAttendanceTime
+FROM (
+    SELECT 
+        [Period] AS MetricName,
+        CAST([_2011_12] AS FLOAT) AS [_2011_12], 
+        CAST([_2012_13] AS FLOAT) AS [_2012_13], 
+        CAST([_2013_14] AS FLOAT) AS [_2013_14], 
+        CAST([_2014_15] AS FLOAT) AS [_2014_15], 
+        CAST([_2015_16] AS FLOAT) AS [_2015_16], 
+        CAST([_2016_17] AS FLOAT) AS [_2016_17], 
+        CAST([_2017_18] AS FLOAT) AS [_2017_18], 
+        CAST([_2018_19] AS FLOAT) AS [_2018_19], 
+        CAST([_2019_20] AS FLOAT) AS [_2019_20], 
+        CAST([_2020_21] AS FLOAT) AS [_2020_21], 
+        CAST([_2021_22] AS FLOAT) AS [_2021_22], 
+        CAST([_2022_23] AS FLOAT) AS [_2022_23], 
+        CAST([_2023_24] AS FLOAT) AS [_2023_24], 
+        CAST([_2024_25] AS FLOAT) AS [_2024_25]
+    FROM AttendanceTime_24_25
+) AS SourceTable
+UNPIVOT (
+    AttendanceValue FOR Period IN (
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    )
+) AS UnpivotedTable
+PIVOT (
+    SUM(AttendanceValue)
+    FOR MetricName IN (
+        [Attendances_4_hours_or_less], 
+        [Attendances_over_4_hours], 
+        [Total_attendances]
+    )
+) AS UnpovitedAttendanceTime;
+
+-- For dbo.AttendanceTime12plus_24_25
+SELECT
+    Period,
+    Over_12_hours_wait
+INTO dbo.UnpivotedAttendances12Hours
+FROM (
+    SELECT
+        [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    FROM dbo.AttendanceTime12plus_24_25
+) AS SourceTable
+UNPIVOT (
+    Over_12_hours_wait FOR Period IN (
+        [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    )
+) AS UnpivotedAttendances12Hours;
+
+-- For dbo.Population_24_25
+SELECT
+    Period,
+    Population
+INTO dbo.UnpivotedPopulation
+FROM (
+    SELECT
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    FROM dbo.Population_24_25
+) AS SourceTable
+UNPIVOT (
+    Population FOR Period IN (
+        [_2011_12], [_2012_13], [_2013_14], [_2014_15], [_2015_16], 
+        [_2016_17], [_2017_18], [_2018_19], [_2019_20], [_2020_21], 
+        [_2021_22], [_2022_23], [_2023_24], [_2024_25]
+    )
+) AS UnpivotedPopulation;
+
+-- Check my work one final time before I combine
+SELECT * FROM dbo.UnpivotedAttendances;
+SELECT * FROM dbo.UnpivotedAttendancesByDepartment;
+SELECT * FROM dbo.UnpovitedAttendanceTime;
+SELECT * FROM dbo.UnpivotedAttendances12Hours;
+SELECT * FROM dbo.UnpivotedPopulation;
+
+-- Now that my data is in the structure I would like. I can combine the data from the UnpivotedAttendances, UnpovitedAttendanceTime, UnpivotedAttendances12Hours and UnpivotedPopulation tables into a new table called dbo.CombinedWaitData
+
+SELECT
+ua.Period,
+ua.Attendances,
+uabd.Type_1_Attendances,
+uabd.Type_3_Attendances,
+uat.Attendances_4_hours_or_less AS Under_4_hours_wait,
+uat.Attendances_over_4_hours AS Over_4_hours_wait,
+ua12h.Over_12_hours_wait,
+up.Population
+INTO dbo.CombinedWaitData
+FROM UnpivotedAttendances AS ua
+LEFT JOIN UnpovitedAttendanceTime AS uat
+ON ua.Period = uat.Period
+LEFT JOIN UnpivotedAttendances12Hours AS ua12h
+ON ua.Period = ua12h.Period
+LEFT JOIN UnpivotedPopulation AS up
+ON ua.Period = up.Period
+LEFT JOIN UnpivotedAttendancesByDepartment AS uabd
+ON ua.Period = uabd.Period;
+
+-- Check my work one final time to ensure that the data has been combined correctly in the CombinedWaitData table.
+
+SELECT * FROM dbo.CombinedWaitData;
+
+-- Further analysis can be done on the CombinedWaitData table, I would like to understand the percentage of attendances that are under 4 hours, over 4 hours and over 12 hours. I will create new columns in the CombinedWaitData table to calculate these percentages.
+
+SELECT *,
+    ROUND(100.0 * (Under_4_hours_wait/Attendances),2) AS Under_4_hours_wait_percentage,
+    ROUND(100.0 * (Over_4_hours_wait/Attendances),2) AS Over_4_hours_wait_percentage,
+    CAST(ROUND(100.0 * ISNULL(Over_12_hours_wait, 0) / Attendances, 2) AS DECIMAL(10,2)) AS Over_12_hours_wait_percentage,
+-- As well as the percentage of attendances, I also want to do some analysis on the population data. This is to determine if there is a correlation between population size and the number of attendances.
+    CAST(ROUND((100000.0 * Attendances) / NULLIF(Population, 0),0) AS DECIMAL(10,0)) AS Attendances_per_100k
+FROM CombinedWaitData;
+
+-- I am happy with the calculations I have done in the above SELECT statement, so I will now add these new columns to my CombinedWaitData table and update the values accordingly.
+
+ALTER TABLE CombinedWaitData
+ADD Under_4_hours_wait_percentage DECIMAL(10,2),
+    Over_4_hours_wait_percentage DECIMAL(10,2),
+    Over_12_hours_wait_percentage DECIMAL(10,2),
+    Attendances_per_100k DECIMAL(10,0);
+
+-- Now I will update the values in these new columns using the same calculations as in the above SELECT statement.
+
+UPDATE CombinedWaitData
+SET 
+    Under_4_hours_wait_percentage = ROUND(100.0 * (Under_4_hours_wait / NULLIF(Attendances, 0)), 2),
+    Over_4_hours_wait_percentage = ROUND(100.0 * (Over_4_hours_wait / NULLIF(Attendances, 0)), 2),    
+    Over_12_hours_wait_percentage = CAST(ROUND(100.0 * ISNULL(Over_12_hours_wait, 0) / NULLIF(Attendances, 0), 2) AS DECIMAL(10,2)),   
+    Attendances_per_100k = CAST(ROUND((100000.0 * Attendances) / NULLIF(Population, 0), 0) AS DECIMAL(10,0));
+
+-- Now that I am happy with the structure of my CombinedWaitData table, I will combine the average wait time data from the dbo.Less4AverageWaitMonth_24_25 and dbo.More4AverageWaitMonth_24_25 tables into a new table called dbo.CombinedAverageWaitData_24_25.
+
+SELECT
+aveu4.Month,
+aveu4.Under_4_hours_attendances_per_day,
+aveu4.Under_4_hours_per_day_12_month_rolling_average,
+aveo4.Over_4_hours_attendances_per_day,
+aveo4.Over_4_hours_per_day_12_month_rolling_average
+INTO dbo.CombinedAverageWaitData
+FROM Less4AverageWaitMonth_24_25 AS aveu4
+LEFT JOIN More4AverageWaitMonth_24_25 AS aveo4
+ON aveu4.Month = aveo4.Month
+
+-- Check my work one final time to ensure that the data has been combined correctly in the CombinedAverageWaitData_24_25 table.
+
+SELECT * FROM dbo.CombinedAverageWaitData;
+
+-- Finally, I want to be able to analyse which NHS Trusts are heavily populated and how this correlates with the number of attendances. Do to this I will first need to combine the individual branch data from the dbo.IndividualBranch_24_25 and dbo.IndividualBranchAddress_24_25 tables into a new table called dbo.CompleteTrustData_24_25.
+
+SELECT
+    ib.Provider_code,
+    Cleaned.FinalName AS Name_TitleCase,
+    ib.A_E_Attendances,
+    ib.Attendances_waiting_4_hours_or_less,
+    ib.Attendances_waiting_over_4_hours,
+    iba.Postcode,
+    iba.Address,
+    iba.Longitude,
+    iba.Latitude
+INTO dbo.CompleteTrustData_24_25
+FROM dbo.IndividualBranch_24_25 AS ib
+LEFT JOIN dbo.IndividualBranchAddress_24_25 AS iba
+    ON ib.Provider_code = iba.Organisation_Code
+CROSS APPLY (
+    SELECT TRIM(CAST((
+        SELECT 
+        -- I want to ensure that the NHS in the name of the trust is always capitalised, and that the word 'and' is always lower case. I will use a CASE statement to achieve this.
+            CASE 
+                WHEN Word = 'Nhs' THEN 'NHS'
+                WHEN Word = 'And' THEN 'and'
+                ELSE Word 
+            END + ' '
+        FROM (
+        -- I will also ensure that the first letter of each word is capitalised and the rest of the letters are lower case. I will use the UPPER and LOWER functions to achieve this.
+            SELECT UPPER(LEFT(value, 1)) + LOWER(SUBSTRING(value, 2, LEN(value))) AS Word
+            FROM STRING_SPLIT(REPLACE(iba.Name, '_', ' '), ' ')
+        ) AS WordList
+        FOR XML PATH('')
+    ) AS VARCHAR(MAX))) AS FinalName
+) AS Cleaned;
+
+-- Check my work one final time to ensure that the data has been combined correctly in the CompleteTrustData_24_25 table.
+
+SELECT * FROM dbo.CompleteTrustData_24_25;
+
+-- I am happy with the structure of my CompleteTrustData_24_25 table, I will now add a new column to calculate the percentage of attendances that are waiting over 4 hours for each trust.
+
+ALTER TABLE CompleteTrustData_24_25
+ADD Under_4_hours_wait_percentage DECIMAL(10,2),
+    Over_4_hours_wait_percentage DECIMAL(10,2)
+
+UPDATE CompleteTrustData_24_25
+SET 
+    Under_4_hours_wait_percentage = ROUND(100.0 * Attendances_waiting_4_hours_or_less / NULLIF(A_E_Attendances, 0), 2),
+    Over_4_hours_wait_percentage = ROUND(100.0 * Attendances_waiting_over_4_hours / NULLIF(A_E_Attendances, 0), 2)
+
+-- Now I want to reorder the columns in my CompleteTrustData_24_25 table to make it easier to read and analyse.
+
+SELECT 
+    Provider_code,
+    Name_TitleCase AS Branch_Name,
+    A_E_Attendances,
+    Attendances_waiting_4_hours_or_less,
+    Under_4_hours_wait_percentage,
+    Attendances_waiting_over_4_hours,
+    Over_4_hours_wait_percentage,
+    Postcode,
+    Longitude,
+    Latitude
+INTO dbo.CompleteTrustData_Reordered
+FROM CompleteTrustData_24_25
+
+-- Upon review, it was important to update the period type to an actual date in table dbo.CombinedWaitData to allow further analysis in Tableau. 
+UPDATE dbo.CombinedWaitData
+SET Period = LEFT(REPLACE(Period, '_', ''), 4)
+WHERE Period LIKE '_%';
+
+-- Check my work one final time to ensure that the columns have been reordered correctly in the CompleteTrustData_24_25_Reordered table. Along with the other two tables, I will now have all of the data I need in the structure I want to perform further analysis and create visualisations in Tableau to support my findings.
+
+SELECT * FROM dbo.CombinedWaitData;
+SELECT * FROM dbo.CombinedAverageWaitData;
+SELECT * FROM dbo.CompleteTrustData_Reordered;
+
+-- I am happy with the structure of my 3 tables. I will now export the dbo.CombinedWaitData, dbo.CombinedAverageWaitData_24_25 and dbo.CompleteTrustData_24_25_Reordered tables to Excel so that I can perform further analysis and create visualisations in Tableau to support my findings.
+
+
+
+
